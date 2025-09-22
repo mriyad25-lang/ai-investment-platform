@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  mfaEnabled     Boolean  @default(false)
+  firstName      String?
+  lastName       String?
+  phone          String?
+  country        String?
+  kycStatus      String   @default("pending")
+  accreditation  String   @default("unknown")
+  createdAt      DateTime @default(now())
+  subscriptions  Subscription[]
+  role           UserRole @default(INVESTOR)
+}
+
+enum UserRole {
+  INVESTOR
+  ADMIN
+  COMPLIANCE
+  FINOPS
+  SUPPORT
+}
+
+model Deal {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  summary       String
+  sector        String
+  country       String
+  minInvestment Int
+  targetRaise   Int
+  hardCap       Int?
+  irrTarget     Float?
+  termMonths    Int?
+  riskBand      String?
+  status        String    @default("draft")
+  publishedAt   DateTime?
+  packages      Package[]
+  subscriptions Subscription[]
+  createdAt     DateTime  @default(now())
+}
+
+model Package {
+  id            String  @id @default(cuid())
+  dealId        String
+  name          String
+  minTicket     Int
+  maxTicket     Int?
+  prefReturn    Float?
+  carry         Float?
+  mgmtFeeBps    Int?
+  lockupMonths  Int?
+  capacity      Int
+  Deal          Deal    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String   @id @default(cuid())
+  userId           String
+  dealId           String
+  packageId        String
+  status           String   @default("initiated")
+  committedAmount  Int
+  fundedAmount     Int      @default(0)
+  signedDocUrl     String?
+  createdAt        DateTime @default(now())
+  User             User     @relation(fields: [userId], references: [id])
+  Deal             Deal     @relation(fields: [dealId], references: [id])
+  Package          Package  @relation(fields: [packageId], references: [id])
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  subscriptionId  String
+  method          String
+  provider        String?
+  reference       String?
+  amount          Int
+  currency        String    @default("USD")
+  status          String    @default("pending")
+  receivedAt      DateTime?
+  Subscription    Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+}
+
+model Audit {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+}

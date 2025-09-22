@@ -1,0 +1,13 @@
+{
+  "name": "@platform/monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "echo \"Use -w to run a specific workspace (e.g., npm run dev -w @platform/web)\"",
+    "build": "npm run build -w @platform/api && npm run build -w @platform/web"
+  }
+}
